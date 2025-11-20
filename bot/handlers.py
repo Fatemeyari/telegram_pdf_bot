@@ -1,3 +1,5 @@
+import io
+
 from aiogram import Router , types
 from pdf2image import convert_from_bytes
 
@@ -86,3 +88,39 @@ async def pdf_to_image(query : types.CallbackQuery):
         "📥 Please send a PDF file now.\n"
         "I will convert it to images for you."
     )
+
+
+
+@router.message(lambda m : m.document and m.document.mime_type == "application/pdf")
+async def handle_pdf_file(message : types.Message):
+    uid=message.from_user.id
+    if uid not in user_buffers:
+        await message.answer("⚠️ Please press the 'Create Image' button first.")
+        return
+    pdf_file=message.document
+    file=await message.bot.download(pdf_file.file_id)
+
+    pdf_bytes = file.read()
+
+    await message.answer("⏳ Converting PDF pages to images...")
+
+    try:
+        pages=convert_from_bytes(pdf_bytes,dpi=200)
+    except Exception as e:
+        await message.answer(f"❌ Error converting PDF: {e}")
+        return
+
+    await message.answer(f"📄 Total pages: {len(pages)}")
+
+    for i , page in enumerate(pages , start=1):
+        img_io=io.BytesIO()
+        page.save(img_io, format="JPEG", quality=90)
+        img_io.seek(0)
+
+        await message.answer_photo(
+            types.BufferedInputFile(img_io.getvalue(), filename=f"page_{i}.jpg"),
+            caption=f"📸 Page {i}"
+        )
+
+    user_buffers.pop(uid, None)
+
