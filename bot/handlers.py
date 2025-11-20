@@ -28,3 +28,11 @@ async def create_pdf(query:types.CallbackQuery):
          "To cancel, send /cancel."
 
      )
+
+
+
+@router.message(lambda m : m.text and m.text=="/cancel")
+async def cancel(message:types.Message):
+    uid=message.from_user.id
+    user_images.pop(uid,None)
+    await message.answer("❌ Operation canceled. Memory cleared.")
