@@ -11,6 +11,7 @@ token=os.getenv("TOKEN_BOT")
 
 bot=Bot(token)
 dp = Dispatcher()
+dp.include_router(handlers.router)
 
 
 async def main():
