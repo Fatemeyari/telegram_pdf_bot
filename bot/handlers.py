@@ -1,4 +1,5 @@
 from aiogram import Router , types
+from pdf2image import convert_from_bytes
 
 from keyboards import show_keyboard
 from .utils import validate_image_bytes, images_to_pdf
@@ -7,6 +8,8 @@ from .utils import validate_image_bytes, images_to_pdf
 router = Router()
 
 user_images={}
+user_buffers={}
+
 
 @router.message(lambda m :m.text and  m.text.startswith("/start"))
 async def start(message : types.Message):
@@ -72,3 +75,14 @@ async def handle_photo(message: types.Message):
 
     user_images[uid].append(img_bytes)
     await message.answer(f"📸 Image added! Total images: {len(user_images[uid])}")
+
+
+
+@router.callback_query(lambda query : query.data and query.data=="create_image")
+async def pdf_to_image(query : types.CallbackQuery):
+    uid = query.from_user.id
+    user_buffers[uid] = []
+    await query.message.answer(
+        "📥 Please send a PDF file now.\n"
+        "I will convert it to images for you."
+    )
