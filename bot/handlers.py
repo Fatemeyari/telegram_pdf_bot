@@ -36,3 +36,38 @@ async def cancel(message:types.Message):
     uid=message.from_user.id
     user_images.pop(uid,None)
     await message.answer("❌ Operation canceled. Memory cleared.")
+
+
+@router.message(lambda m :m.text and m.text=="/done")
+async def done(message: types.Message):
+    uid = message.from_user.id
+    images = user_images.get(uid)
+    if not images:
+        await message.answer("⚠️ No images to create PDF!")
+        return
+
+    pdf_bytes = images_to_pdf(images)
+    await message.answer_document(
+        types.BufferedInputFile(pdf_bytes, filename="result.pdf")
+    )
+    user_images.pop(uid)
+
+
+@router.message(lambda m: m.photo)
+async def handle_photo(message: types.Message):
+    uid = message.from_user.id
+    if uid not in user_images:
+        await message.answer("⚠️ Please start with /newpdf first.")
+        return
+
+    photo = message.photo[-1]
+    file_bytes = await message.bot.download(photo.file_id)
+    img_bytes = file_bytes.read()
+
+    ok, reason = validate_image_bytes(img_bytes)
+    if not ok:
+        await message.answer(f"❌ Invalid image: {reason}")
+        return
+
+    user_images[uid].append(img_bytes)
+    await message.answer(f"📸 Image added! Total images: {len(user_images[uid])}")
