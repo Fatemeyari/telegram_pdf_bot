@@ -5,6 +5,8 @@ from keyboards import show_keyboard
 
 router = Router()
 
+user_images={}
+
 @router.message(lambda m :m.text and  m.text.startswith("/start"))
 async def start(message : types.Message):
     await message.answer(
@@ -14,3 +16,15 @@ async def start(message : types.Message):
 
 
 
+
+
+@router.callback_query(lambda query : query.data and query.data=="create_pdf")
+async def create_pdf(query:types.CallbackQuery):
+     uid=query.from_user.id
+     user_images[uid]=[]
+     await query.message.answer(
+         "📥 Send me photos one-by-one.\n"
+         "When finished, send /done.\n"
+         "To cancel, send /cancel."
+
+     )
